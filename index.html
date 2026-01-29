@@ -1,0 +1,1894 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>机器学习知识库 - 交互式学习平台</title>
+    <meta name="description" content="机器学习基础知识交互式学习平台，包含知识浏览、测验和AI问答功能">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap"
+        rel="stylesheet">
+    <style>
+        /* ===== CSS变量与全局样式 ===== */
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --secondary-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --accent-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            --dark-bg: #0f0f1a;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --text-primary: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.7);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--dark-bg);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* 动态背景 */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background:
+                radial-gradient(circle at 20% 80%, rgba(102, 126, 234, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(118, 75, 162, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, rgba(79, 172, 254, 0.1) 0%, transparent 50%);
+            z-index: -1;
+            animation: bgFloat 20s ease-in-out infinite;
+        }
+
+        @keyframes bgFloat {
+
+            0%,
+            100% {
+                transform: scale(1) rotate(0deg);
+            }
+
+            50% {
+                transform: scale(1.1) rotate(5deg);
+            }
+        }
+
+        /* ===== 导航栏 ===== */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 1rem 2rem;
+            background: rgba(15, 15, 26, 0.8);
+            backdrop-filter: blur(20px);
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .nav-tab {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 1rem;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .nav-tab:hover {
+            color: var(--text-primary);
+            background: var(--glass-bg);
+        }
+
+        .nav-tab.active {
+            background: var(--primary-gradient);
+            color: var(--text-primary);
+        }
+
+        /* ===== 主容器 ===== */
+        .main-container {
+            padding-top: 80px;
+            min-height: 100vh;
+        }
+
+        .section {
+            display: none;
+            padding: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ===== 知识库部分 ===== */
+        .section-header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .section-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .section-desc {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .knowledge-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .knowledge-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .knowledge-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--primary-gradient);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .knowledge-card:hover {
+            transform: translateY(-5px);
+            background: var(--glass-bg);
+            box-shadow: var(--shadow);
+        }
+
+        .knowledge-card:hover::before {
+            opacity: 1;
+        }
+
+        .card-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .card-icon.supervised {
+            background: var(--primary-gradient);
+        }
+
+        .card-icon.unsupervised {
+            background: var(--secondary-gradient);
+        }
+
+        .card-icon.deep {
+            background: var(--accent-gradient);
+        }
+
+        .card-icon.evaluation {
+            background: var(--success-gradient);
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .card-brief {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin-bottom: 1rem;
+        }
+
+        .card-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease;
+        }
+
+        .knowledge-card.expanded .card-content {
+            max-height: 500px;
+        }
+
+        .content-detail {
+            padding-top: 1rem;
+            border-top: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+
+        .content-detail h4 {
+            color: var(--text-primary);
+            margin: 1rem 0 0.5rem;
+            font-size: 1rem;
+        }
+
+        .content-detail ul {
+            padding-left: 1.5rem;
+        }
+
+        .content-detail li {
+            margin-bottom: 0.3rem;
+        }
+
+        .expand-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #667eea;
+            font-size: 0.9rem;
+            transition: gap 0.3s ease;
+        }
+
+        .knowledge-card:hover .expand-btn {
+            gap: 0.75rem;
+        }
+
+        /* ===== 测验部分 ===== */
+        .quiz-container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .quiz-progress {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .progress-bar {
+            flex: 1;
+            height: 8px;
+            background: var(--card-bg);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--primary-gradient);
+            transition: width 0.5s ease;
+        }
+
+        .progress-text {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .quiz-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 2rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .question-number {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .question-text {
+            font-size: 1.3rem;
+            font-weight: 500;
+            margin-bottom: 2rem;
+            line-height: 1.6;
+        }
+
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .option-btn {
+            padding: 1rem 1.5rem;
+            background: var(--glass-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .option-btn:hover:not(.selected):not(.disabled) {
+            background: rgba(102, 126, 234, 0.2);
+            border-color: #667eea;
+        }
+
+        .option-btn.selected {
+            background: var(--primary-gradient);
+            border-color: transparent;
+        }
+
+        .option-btn.correct {
+            background: var(--success-gradient);
+            border-color: transparent;
+        }
+
+        .option-btn.wrong {
+            background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+            border-color: transparent;
+        }
+
+        .option-btn.disabled {
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .quiz-nav {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 2rem;
+        }
+
+        .quiz-btn {
+            padding: 0.75rem 2rem;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .quiz-btn.prev {
+            background: var(--glass-bg);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .quiz-btn.next {
+            background: var(--primary-gradient);
+            color: var(--text-primary);
+        }
+
+        .quiz-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .quiz-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .quiz-result {
+            text-align: center;
+            padding: 3rem;
+        }
+
+        .result-score {
+            font-size: 5rem;
+            font-weight: 700;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 1rem;
+        }
+
+        .result-text {
+            font-size: 1.5rem;
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+        }
+
+        .restart-btn {
+            padding: 1rem 3rem;
+            background: var(--primary-gradient);
+            border: none;
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .restart-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        /* ===== AI问答部分 ===== */
+        .chat-container {
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 180px);
+        }
+
+        .chat-header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .chat-title {
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .chat-subtitle {
+            color: var(--text-secondary);
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+            background: var(--card-bg);
+            border-radius: 20px 20px 0 0;
+            border: 1px solid var(--border-color);
+            border-bottom: none;
+        }
+
+        .message {
+            display: flex;
+            margin-bottom: 1.5rem;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        .message.user .message-avatar {
+            background: var(--primary-gradient);
+            margin-left: 1rem;
+        }
+
+        .message.assistant .message-avatar {
+            background: var(--accent-gradient);
+            margin-right: 1rem;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 1rem 1.25rem;
+            border-radius: 16px;
+            line-height: 1.6;
+        }
+
+        .message.user .message-content {
+            background: var(--primary-gradient);
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.assistant .message-content {
+            background: var(--glass-bg);
+            border: 1px solid var(--border-color);
+            border-bottom-left-radius: 4px;
+        }
+
+        .message-content pre {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 0.75rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 0.5rem 0;
+        }
+
+        .message-content code {
+            font-family: 'Consolas', monospace;
+            font-size: 0.9rem;
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 0.5rem;
+        }
+
+        .typing-indicator span {
+            width: 8px;
+            height: 8px;
+            background: var(--text-secondary);
+            border-radius: 50%;
+            animation: typing 1.4s infinite both;
+        }
+
+        .typing-indicator span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-indicator span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+
+            0%,
+            60%,
+            100% {
+                transform: translateY(0);
+            }
+
+            30% {
+                transform: translateY(-10px);
+            }
+        }
+
+        .chat-input-container {
+            display: flex;
+            gap: 1rem;
+            padding: 1rem;
+            background: var(--card-bg);
+            border-radius: 0 0 20px 20px;
+            border: 1px solid var(--border-color);
+            border-top: none;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 1rem 1.5rem;
+            background: var(--glass-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s ease;
+            font-family: inherit;
+        }
+
+        .chat-input::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .chat-input:focus {
+            border-color: #667eea;
+        }
+
+        .send-btn {
+            padding: 1rem 1.5rem;
+            background: var(--primary-gradient);
+            border: none;
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .send-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* 预设问题 */
+        .suggested-questions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+
+        .suggested-btn {
+            padding: 0.5rem 1rem;
+            background: var(--glass-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .suggested-btn:hover {
+            background: var(--primary-gradient);
+            color: var(--text-primary);
+            border-color: transparent;
+        }
+
+        /* ===== 响应式设计 ===== */
+        @media (max-width: 768px) {
+            .navbar {
+                flex-direction: column;
+                gap: 1rem;
+                padding: 1rem;
+            }
+
+            .nav-tabs {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .nav-tab {
+                padding: 0.5rem 1rem;
+                font-size: 0.9rem;
+            }
+
+            .main-container {
+                padding-top: 120px;
+            }
+
+            .section {
+                padding: 1rem;
+            }
+
+            .section-title {
+                font-size: 1.8rem;
+            }
+
+            .knowledge-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .message-content {
+                max-width: 85%;
+            }
+
+            .chat-container {
+                height: calc(100vh - 220px);
+            }
+        }
+
+        /* ===== 管理页面样式 ===== */
+        .manage-container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .manage-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .manage-btn {
+            padding: 0.75rem 1.5rem;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            background: var(--glass-bg);
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .manage-btn:hover {
+            background: var(--card-bg);
+            transform: translateY(-2px);
+        }
+
+        .manage-btn.add-btn {
+            background: var(--primary-gradient);
+            border: none;
+        }
+
+        .manage-btn.danger {
+            border-color: #ff4b2b;
+            color: #ff6b5b;
+        }
+
+        .manage-btn.danger:hover {
+            background: rgba(255, 75, 43, 0.2);
+        }
+
+        .manage-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .manage-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem 1.5rem;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .manage-item:hover {
+            background: var(--glass-bg);
+        }
+
+        .manage-item-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .manage-item-info {
+            flex: 1;
+        }
+
+        .manage-item-title {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .manage-item-brief {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .manage-item-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .action-btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: inherit;
+        }
+
+        .action-btn.edit {
+            background: var(--accent-gradient);
+            color: white;
+        }
+
+        .action-btn.delete {
+            background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+            color: white;
+        }
+
+        .action-btn:hover {
+            transform: scale(1.05);
+        }
+
+        /* ===== 弹窗样式 ===== */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--dark-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            width: 100%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: modalIn 0.3s ease;
+        }
+
+        @keyframes modalIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9) translateY(-20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .modal-header h3 {
+            font-size: 1.3rem;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .modal-close {
+            width: 36px;
+            height: 36px;
+            border: none;
+            border-radius: 50%;
+            background: var(--glass-bg);
+            color: var(--text-primary);
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .modal-close:hover {
+            background: rgba(255, 75, 43, 0.3);
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: var(--glass-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: #667eea;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 1rem;
+            padding: 1.5rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .modal-btn {
+            padding: 0.75rem 2rem;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .modal-btn.cancel {
+            background: var(--glass-bg);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .modal-btn.save {
+            background: var(--primary-gradient);
+            color: white;
+        }
+
+        .modal-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        @media (max-width: 768px) {
+            .manage-toolbar {
+                justify-content: center;
+            }
+
+            .manage-item {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .manage-item-actions {
+                margin-top: 1rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <div class="logo">🤖 ML学习助手</div>
+        <div class="nav-tabs">
+            <button class="nav-tab active" data-section="knowledge" id="tab-knowledge">📚 知识库</button>
+            <button class="nav-tab" data-section="quiz" id="tab-quiz">📝 测验</button>
+            <button class="nav-tab" data-section="chat" id="tab-chat">💬 AI问答</button>
+            <button class="nav-tab" data-section="manage" id="tab-manage">⚙️ 管理</button>
+        </div>
+    </nav>
+
+    <!-- 主容器 -->
+    <main class="main-container">
+        <!-- 知识库部分 -->
+        <section class="section active" id="knowledge">
+            <div class="section-header">
+                <h1 class="section-title">机器学习知识库</h1>
+                <p class="section-desc">探索机器学习的核心概念，点击卡片查看详细内容</p>
+            </div>
+            <div class="knowledge-grid" id="knowledge-grid">
+                <!-- 卡片通过JavaScript动态生成 -->
+            </div>
+        </section>
+
+        <!-- 测验部分 -->
+        <section class="section" id="quiz">
+            <div class="section-header">
+                <h1 class="section-title">知识测验</h1>
+                <p class="section-desc">检验你对机器学习基础知识的掌握程度</p>
+            </div>
+            <div class="quiz-container" id="quiz-container">
+                <!-- 测验内容通过JavaScript动态生成 -->
+            </div>
+        </section>
+
+        <!-- AI问答部分 -->
+        <section class="section" id="chat">
+            <div class="chat-container">
+                <div class="chat-header">
+                    <h2 class="chat-title">🤖 AI学习助手</h2>
+                    <p class="chat-subtitle">向我提问任何关于机器学习的问题</p>
+                </div>
+                <div class="chat-messages" id="chat-messages">
+                    <div class="message assistant">
+                        <div class="message-avatar">🤖</div>
+                        <div class="message-content">
+                            你好！我是机器学习知识助手。我可以帮你解答关于机器学习的任何问题，包括：
+                            <br><br>
+                            • 机器学习基础概念<br>
+                            • 各类算法原理和应用<br>
+                            • 模型评估与优化<br>
+                            • 实际项目建议
+                            <br><br>
+                            请随时向我提问！
+                        </div>
+                    </div>
+                </div>
+                <div class="suggested-questions" id="suggested-questions">
+                    <button class="suggested-btn" onclick="askSuggested('什么是机器学习？')">什么是机器学习？</button>
+                    <button class="suggested-btn" onclick="askSuggested('监督学习和无监督学习的区别')">监督学习和无监督学习的区别</button>
+                    <button class="suggested-btn" onclick="askSuggested('如何防止过拟合？')">如何防止过拟合？</button>
+                    <button class="suggested-btn" onclick="askSuggested('深度学习入门建议')">深度学习入门建议</button>
+                </div>
+                <div class="chat-input-container">
+                    <input type="text" class="chat-input" id="chat-input" placeholder="输入你的问题..."
+                        onkeypress="handleKeyPress(event)">
+                    <button class="send-btn" id="send-btn" onclick="sendMessage()">➤</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 管理页面 -->
+        <section class="section" id="manage">
+            <div class="section-header">
+                <h1 class="section-title">知识库管理</h1>
+                <p class="section-desc">添加、编辑或删除知识卡片，数据保存在本地浏览器</p>
+            </div>
+            <div class="manage-container">
+                <div class="manage-toolbar">
+                    <button class="manage-btn add-btn" onclick="showAddModal()">➕ 添加知识卡片</button>
+                    <button class="manage-btn" onclick="exportData()">📤 导出数据</button>
+                    <button class="manage-btn" onclick="importData()">📥 导入数据</button>
+                    <button class="manage-btn danger" onclick="resetData()">🔄 重置默认</button>
+                    <input type="file" id="import-file" accept=".json" style="display:none"
+                        onchange="handleImport(event)">
+                </div>
+                <div class="manage-list" id="manage-list">
+                    <!-- 动态生成 -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 编辑弹窗 -->
+    <div class="modal-overlay" id="edit-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">添加知识卡片</h3>
+                <button class="modal-close" onclick="closeModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>图标 (Emoji)</label>
+                    <input type="text" id="edit-icon" placeholder="例如: 🎯">
+                </div>
+                <div class="form-group">
+                    <label>图标样式</label>
+                    <select id="edit-iconClass">
+                        <option value="supervised">紫色渐变</option>
+                        <option value="unsupervised">粉色渐变</option>
+                        <option value="deep">蓝色渐变</option>
+                        <option value="evaluation">绿色渐变</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>标题</label>
+                    <input type="text" id="edit-title" placeholder="知识点标题">
+                </div>
+                <div class="form-group">
+                    <label>简介</label>
+                    <input type="text" id="edit-brief" placeholder="一句话描述">
+                </div>
+                <div class="form-group">
+                    <label>详细内容 (支持HTML)</label>
+                    <textarea id="edit-content" rows="8"
+                        placeholder="<h4>标题</h4><p>内容</p><ul><li>列表</li></ul>"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn cancel" onclick="closeModal()">取消</button>
+                <button class="modal-btn save" onclick="saveKnowledge()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== 默认知识库数据（用于重置） =====
+        const DEFAULT_KNOWLEDGE_DATA = [
+            {
+                icon: '🎯',
+                iconClass: 'supervised',
+                title: '机器学习概述',
+                brief: '了解机器学习的定义、发展历程和基本分类',
+                content: `
+                    <h4>什么是机器学习？</h4>
+                    <p>机器学习是人工智能的一个分支，它使计算机系统能够从数据中学习和改进，而无需明确编程。</p>
+                    
+                    <h4>三大类型</h4>
+                    <ul>
+                        <li><strong>监督学习</strong>：使用带标签的数据进行训练</li>
+                        <li><strong>无监督学习</strong>：从无标签数据中发现模式</li>
+                        <li><strong>强化学习</strong>：通过与环境交互学习最优策略</li>
+                    </ul>
+                    
+                    <h4>应用场景</h4>
+                    <ul>
+                        <li>图像识别与计算机视觉</li>
+                        <li>自然语言处理</li>
+                        <li>推荐系统</li>
+                        <li>自动驾驶</li>
+                    </ul>
+                `
+            },
+            {
+                icon: '📊',
+                iconClass: 'supervised',
+                title: '监督学习',
+                brief: '使用带标签的数据训练模型进行预测',
+                content: `
+                    <h4>核心概念</h4>
+                    <p>监督学习使用输入-输出对（特征-标签）训练模型，学习输入到输出的映射关系。</p>
+                    
+                    <h4>分类任务</h4>
+                    <ul>
+                        <li><strong>二分类</strong>：垃圾邮件检测、疾病诊断</li>
+                        <li><strong>多分类</strong>：手写数字识别、情感分析</li>
+                    </ul>
+                    
+                    <h4>回归任务</h4>
+                    <ul>
+                        <li>房价预测</li>
+                        <li>股票价格预测</li>
+                        <li>温度预测</li>
+                    </ul>
+                    
+                    <h4>常用算法</h4>
+                    <ul>
+                        <li>线性回归 / 逻辑回归</li>
+                        <li>决策树 / 随机森林</li>
+                        <li>支持向量机 (SVM)</li>
+                        <li>K近邻 (KNN)</li>
+                    </ul>
+                `
+            },
+            {
+                icon: '🔍',
+                iconClass: 'unsupervised',
+                title: '无监督学习',
+                brief: '从无标签数据中发现隐藏的模式和结构',
+                content: `
+                    <h4>核心概念</h4>
+                    <p>无监督学习处理没有预定义标签的数据，目标是发现数据中的内在结构。</p>
+                    
+                    <h4>聚类分析</h4>
+                    <ul>
+                        <li><strong>K-Means</strong>：将数据分成K个簇</li>
+                        <li><strong>层次聚类</strong>：构建聚类层次树</li>
+                        <li><strong>DBSCAN</strong>：基于密度的聚类</li>
+                    </ul>
+                    
+                    <h4>降维技术</h4>
+                    <ul>
+                        <li><strong>PCA</strong>：主成分分析</li>
+                        <li><strong>t-SNE</strong>：可视化高维数据</li>
+                        <li><strong>自编码器</strong>：神经网络降维</li>
+                    </ul>
+                    
+                    <h4>应用场景</h4>
+                    <ul>
+                        <li>客户细分</li>
+                        <li>异常检测</li>
+                        <li>数据压缩</li>
+                    </ul>
+                `
+            },
+            {
+                icon: '🧠',
+                iconClass: 'deep',
+                title: '深度学习',
+                brief: '使用多层神经网络学习复杂的特征表示',
+                content: `
+                    <h4>核心概念</h4>
+                    <p>深度学习是机器学习的子集，使用多层神经网络自动学习数据的层次特征表示。</p>
+                    
+                    <h4>基础组件</h4>
+                    <ul>
+                        <li><strong>神经元</strong>：基本计算单元</li>
+                        <li><strong>激活函数</strong>：ReLU、Sigmoid、Tanh</li>
+                        <li><strong>反向传播</strong>：梯度下降优化</li>
+                    </ul>
+                    
+                    <h4>网络架构</h4>
+                    <ul>
+                        <li><strong>CNN</strong>：卷积神经网络，用于图像</li>
+                        <li><strong>RNN/LSTM</strong>：循环神经网络，用于序列</li>
+                        <li><strong>Transformer</strong>：注意力机制，用于NLP</li>
+                    </ul>
+                    
+                    <h4>著名应用</h4>
+                    <ul>
+                        <li>ChatGPT、GPT-4</li>
+                        <li>AlphaGo、AlphaFold</li>
+                        <li>Stable Diffusion、DALL-E</li>
+                    </ul>
+                `
+            },
+            {
+                icon: '📈',
+                iconClass: 'evaluation',
+                title: '模型评估',
+                brief: '使用各种指标评估模型性能和泛化能力',
+                content: `
+                    <h4>分类指标</h4>
+                    <ul>
+                        <li><strong>准确率 (Accuracy)</strong>：正确预测的比例</li>
+                        <li><strong>精确率 (Precision)</strong>：预测为正的准确性</li>
+                        <li><strong>召回率 (Recall)</strong>：正样本的检出率</li>
+                        <li><strong>F1分数</strong>：精确率和召回率的调和平均</li>
+                    </ul>
+                    
+                    <h4>回归指标</h4>
+                    <ul>
+                        <li><strong>MSE</strong>：均方误差</li>
+                        <li><strong>MAE</strong>：平均绝对误差</li>
+                        <li><strong>R²</strong>：决定系数</li>
+                    </ul>
+                    
+                    <h4>验证方法</h4>
+                    <ul>
+                        <li>训练集/测试集划分</li>
+                        <li>K折交叉验证</li>
+                        <li>留一法交叉验证</li>
+                    </ul>
+                `
+            },
+            {
+                icon: '⚠️',
+                iconClass: 'evaluation',
+                title: '过拟合与欠拟合',
+                brief: '理解模型复杂度与泛化能力的平衡',
+                content: `
+                    <h4>过拟合 (Overfitting)</h4>
+                    <p>模型过度学习训练数据的噪声，导致在新数据上表现差。</p>
+                    <ul>
+                        <li>训练误差低，测试误差高</li>
+                        <li>模型过于复杂</li>
+                    </ul>
+                    
+                    <h4>欠拟合 (Underfitting)</h4>
+                    <p>模型太简单，无法捕捉数据的基本规律。</p>
+                    <ul>
+                        <li>训练和测试误差都高</li>
+                        <li>模型过于简单</li>
+                    </ul>
+                    
+                    <h4>解决方法</h4>
+                    <ul>
+                        <li><strong>正则化</strong>：L1、L2正则化</li>
+                        <li><strong>Dropout</strong>：随机丢弃神经元</li>
+                        <li><strong>早停</strong>：监控验证集性能</li>
+                        <li><strong>数据增强</strong>：增加训练样本多样性</li>
+                        <li><strong>交叉验证</strong>：更可靠的性能估计</li>
+                    </ul>
+                `
+            }
+        ];
+
+        // ===== 动态知识库数据（从localStorage加载或使用默认值） =====
+        let knowledgeData = loadKnowledgeData();
+        let editingIndex = -1; // -1表示添加模式，>=0表示编辑模式
+
+        // 从localStorage加载数据
+        function loadKnowledgeData() {
+            const saved = localStorage.getItem('ml_knowledge_data');
+            if (saved) {
+                try {
+                    return JSON.parse(saved);
+                } catch (e) {
+                    console.error('加载数据失败:', e);
+                }
+            }
+            return JSON.parse(JSON.stringify(DEFAULT_KNOWLEDGE_DATA));
+        }
+
+        // 保存数据到localStorage
+        function saveKnowledgeData() {
+            localStorage.setItem('ml_knowledge_data', JSON.stringify(knowledgeData));
+        }
+
+        // ===== 测验数据 =====
+        const quizData = [
+            {
+                question: '机器学习的主要三大类别是什么？',
+                options: [
+                    'A. 分类、回归、聚类',
+                    'B. 监督学习、无监督学习、强化学习',
+                    'C. 深度学习、传统学习、半监督学习',
+                    'D. CNN、RNN、Transformer'
+                ],
+                correct: 1,
+                explanation: '机器学习主要分为监督学习（有标签数据）、无监督学习（无标签数据）和强化学习（与环境交互）三大类。'
+            },
+            {
+                question: '以下哪个不是监督学习算法？',
+                options: [
+                    'A. 线性回归',
+                    'B. 决策树',
+                    'C. K-Means聚类',
+                    'D. 支持向量机'
+                ],
+                correct: 2,
+                explanation: 'K-Means是一种无监督学习的聚类算法，不需要标签数据。其他三个都是监督学习算法。'
+            },
+            {
+                question: '什么是过拟合？',
+                options: [
+                    'A. 模型在训练集上表现差',
+                    'B. 模型过度学习训练数据的噪声，泛化能力差',
+                    'C. 模型结构太简单',
+                    'D. 训练数据不足'
+                ],
+                correct: 1,
+                explanation: '过拟合是指模型过度学习了训练数据的噪声和细节，导致在新数据上泛化能力变差。'
+            },
+            {
+                question: 'CNN (卷积神经网络) 主要用于处理什么类型的数据？',
+                options: [
+                    'A. 表格数据',
+                    'B. 文本序列',
+                    'C. 图像和视频',
+                    'D. 语音信号'
+                ],
+                correct: 2,
+                explanation: 'CNN通过卷积操作能够有效提取图像的空间特征，是计算机视觉领域的核心架构。'
+            },
+            {
+                question: 'F1分数是哪两个指标的调和平均？',
+                options: [
+                    'A. 准确率和召回率',
+                    'B. 精确率和召回率',
+                    'C. 准确率和精确率',
+                    'D. MSE和MAE'
+                ],
+                correct: 1,
+                explanation: 'F1分数 = 2 × (精确率 × 召回率) / (精确率 + 召回率)，是精确率和召回率的调和平均。'
+            },
+            {
+                question: '哪种方法可以有效防止过拟合？',
+                options: [
+                    'A. 增加模型复杂度',
+                    'B. 减少训练数据',
+                    'C. 使用正则化和Dropout',
+                    'D. 增加训练轮数'
+                ],
+                correct: 2,
+                explanation: '正则化（L1、L2）和Dropout是常用的防止过拟合技术，它们通过约束模型复杂度来提高泛化能力。'
+            },
+            {
+                question: 'PCA (主成分分析) 属于什么类型的算法？',
+                options: [
+                    'A. 分类算法',
+                    'B. 回归算法',
+                    'C. 聚类算法',
+                    'D. 降维算法'
+                ],
+                correct: 3,
+                explanation: 'PCA是一种无监督的降维技术，通过找到数据的主成分来减少特征维度，同时保留最大方差。'
+            },
+            {
+                question: 'Transformer架构的核心机制是什么？',
+                options: [
+                    'A. 卷积操作',
+                    'B. 循环连接',
+                    'C. 注意力机制',
+                    'D. 池化操作'
+                ],
+                correct: 2,
+                explanation: 'Transformer的核心是自注意力机制（Self-Attention），能够捕捉序列中任意位置之间的依赖关系。'
+            }
+        ];
+
+        // ===== 全局状态 =====
+        let currentQuizIndex = 0;
+        let quizAnswers = [];
+        let quizSubmitted = false;
+        let isAITyping = false;
+
+        // ===== API配置 =====
+        const API_CONFIG = {
+            baseUrl: 'https://api.longcat.chat/openai',
+            apiKey: 'ak_1ad3u31ZZ43r7Oh4Zu66O9hU1Oo8X',
+            model: 'LongCat-Flash-Chat'
+        };
+
+        // 机器学习知识库系统提示
+        const SYSTEM_PROMPT = `你是一个专业的机器学习知识助手，专门帮助用户学习和理解机器学习相关知识。你的知识库包含以下内容：
+
+## 机器学习基础
+- 机器学习是人工智能的分支，让计算机从数据中学习
+- 三大类型：监督学习、无监督学习、强化学习
+
+## 监督学习
+- 使用带标签数据训练
+- 分类任务：邮件分类、图像识别
+- 回归任务：房价预测、销量预测
+- 常用算法：线性回归、逻辑回归、决策树、随机森林、SVM、KNN
+
+## 无监督学习
+- 从无标签数据中发现模式
+- 聚类：K-Means、层次聚类、DBSCAN
+- 降维：PCA、t-SNE、自编码器
+
+## 深度学习
+- 多层神经网络
+- CNN：卷积神经网络，用于图像处理
+- RNN/LSTM：循环神经网络，用于序列数据
+- Transformer：注意力机制，用于NLP，代表作GPT、BERT
+
+## 模型评估
+- 分类：准确率、精确率、召回率、F1分数、AUC-ROC
+- 回归：MSE、MAE、R²
+- 交叉验证：K折交叉验证
+
+## 过拟合与正则化
+- 过拟合：模型过度学习训练数据噪声
+- 解决方案：L1/L2正则化、Dropout、早停、数据增强
+
+请用简洁清晰的语言回答问题，适当使用例子帮助理解。如果问题超出机器学习范围，请友好地引导用户回到主题。`;
+
+        // ===== 页面初始化 =====
+        document.addEventListener('DOMContentLoaded', () => {
+            initKnowledgeCards();
+            initQuiz();
+            initTabs();
+            initManageList();
+        });
+
+        // ===== 导航标签切换 =====
+        function initTabs() {
+            const tabs = document.querySelectorAll('.nav-tab');
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const sectionId = tab.dataset.section;
+
+                    // 更新标签状态
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+
+                    // 更新内容区域
+                    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+                    document.getElementById(sectionId).classList.add('active');
+                });
+            });
+        }
+
+        // ===== 知识库卡片 =====
+        function initKnowledgeCards() {
+            const grid = document.getElementById('knowledge-grid');
+            grid.innerHTML = knowledgeData.map((item, index) => `
+                <div class="knowledge-card" onclick="toggleCard(this)">
+                    <div class="card-icon ${item.iconClass}">${item.icon}</div>
+                    <h3 class="card-title">${item.title}</h3>
+                    <p class="card-brief">${item.brief}</p>
+                    <span class="expand-btn">展开详情 →</span>
+                    <div class="card-content">
+                        <div class="content-detail">${item.content}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function toggleCard(card) {
+            card.classList.toggle('expanded');
+            const btn = card.querySelector('.expand-btn');
+            btn.textContent = card.classList.contains('expanded') ? '收起 ↑' : '展开详情 →';
+        }
+
+        // ===== 测验功能 =====
+        function initQuiz() {
+            quizAnswers = new Array(quizData.length).fill(-1);
+            currentQuizIndex = 0;
+            quizSubmitted = false;
+            renderQuiz();
+        }
+
+        function renderQuiz() {
+            const container = document.getElementById('quiz-container');
+
+            if (quizSubmitted) {
+                const score = quizAnswers.reduce((acc, answer, index) =>
+                    answer === quizData[index].correct ? acc + 1 : acc, 0);
+                const percentage = Math.round((score / quizData.length) * 100);
+
+                let resultText = '';
+                if (percentage >= 80) resultText = '太棒了！你是机器学习专家！🎉';
+                else if (percentage >= 60) resultText = '不错！继续加油！💪';
+                else resultText = '再接再厉，多看看知识库吧！📚';
+
+                container.innerHTML = `
+                    <div class="quiz-card quiz-result">
+                        <div class="result-score">${score}/${quizData.length}</div>
+                        <div class="result-text">${resultText}</div>
+                        <button class="restart-btn" onclick="initQuiz()">重新测验</button>
+                    </div>
+                `;
+                return;
+            }
+
+            const quiz = quizData[currentQuizIndex];
+            const progress = ((currentQuizIndex + 1) / quizData.length) * 100;
+
+            container.innerHTML = `
+                <div class="quiz-progress">
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${progress}%"></div>
+                    </div>
+                    <span class="progress-text">${currentQuizIndex + 1}/${quizData.length}</span>
+                </div>
+                <div class="quiz-card">
+                    <div class="question-number">问题 ${currentQuizIndex + 1}</div>
+                    <div class="question-text">${quiz.question}</div>
+                    <div class="options-list">
+                        ${quiz.options.map((opt, idx) => `
+                            <button class="option-btn ${quizAnswers[currentQuizIndex] === idx ? 'selected' : ''}" 
+                                    onclick="selectOption(${idx})">
+                                ${opt}
+                            </button>
+                        `).join('')}
+                    </div>
+                    <div class="quiz-nav">
+                        <button class="quiz-btn prev" onclick="prevQuestion()" 
+                                ${currentQuizIndex === 0 ? 'disabled' : ''}>
+                            ← 上一题
+                        </button>
+                        ${currentQuizIndex === quizData.length - 1 ? `
+                            <button class="quiz-btn next" onclick="submitQuiz()"
+                                    ${quizAnswers.includes(-1) ? 'disabled' : ''}>
+                                提交答案
+                            </button>
+                        ` : `
+                            <button class="quiz-btn next" onclick="nextQuestion()">
+                                下一题 →
+                            </button>
+                        `}
+                    </div>
+                </div>
+            `;
+        }
+
+        function selectOption(index) {
+            quizAnswers[currentQuizIndex] = index;
+            renderQuiz();
+        }
+
+        function prevQuestion() {
+            if (currentQuizIndex > 0) {
+                currentQuizIndex--;
+                renderQuiz();
+            }
+        }
+
+        function nextQuestion() {
+            if (currentQuizIndex < quizData.length - 1) {
+                currentQuizIndex++;
+                renderQuiz();
+            }
+        }
+
+        function submitQuiz() {
+            quizSubmitted = true;
+            renderQuiz();
+        }
+
+        // ===== AI问答功能 =====
+        function handleKeyPress(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        }
+
+        function askSuggested(question) {
+            document.getElementById('chat-input').value = question;
+            sendMessage();
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const message = input.value.trim();
+
+            if (!message || isAITyping) return;
+
+            // 添加用户消息
+            addMessage(message, 'user');
+            input.value = '';
+
+            // 显示AI正在输入
+            isAITyping = true;
+            document.getElementById('send-btn').disabled = true;
+            const typingId = showTypingIndicator();
+
+            try {
+                const response = await callAI(message);
+                removeTypingIndicator(typingId);
+                addMessage(response, 'assistant');
+            } catch (error) {
+                removeTypingIndicator(typingId);
+                addMessage('抱歉，发生了错误：' + error.message, 'assistant');
+            }
+
+            isAITyping = false;
+            document.getElementById('send-btn').disabled = false;
+        }
+
+        function addMessage(content, role) {
+            const container = document.getElementById('chat-messages');
+            const avatar = role === 'user' ? '👤' : '🤖';
+
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role}`;
+            messageDiv.innerHTML = `
+                <div class="message-avatar">${avatar}</div>
+                <div class="message-content">${formatMessage(content)}</div>
+            `;
+
+            container.appendChild(messageDiv);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function formatMessage(content) {
+            // 简单的Markdown格式化
+            return content
+                .replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>')
+                .replace(/`([^`]+)`/g, '<code>$1</code>')
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\n/g, '<br>');
+        }
+
+        function showTypingIndicator() {
+            const container = document.getElementById('chat-messages');
+            const id = 'typing-' + Date.now();
+
+            const typingDiv = document.createElement('div');
+            typingDiv.id = id;
+            typingDiv.className = 'message assistant';
+            typingDiv.innerHTML = `
+                <div class="message-avatar">🤖</div>
+                <div class="message-content">
+                    <div class="typing-indicator">
+                        <span></span><span></span><span></span>
+                    </div>
+                </div>
+            `;
+
+            container.appendChild(typingDiv);
+            container.scrollTop = container.scrollHeight;
+
+            return id;
+        }
+
+        function removeTypingIndicator(id) {
+            const element = document.getElementById(id);
+            if (element) element.remove();
+        }
+
+        async function callAI(userMessage) {
+            const response = await fetch(`${API_CONFIG.baseUrl}/v1/chat/completions`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_CONFIG.apiKey}`
+                },
+                body: JSON.stringify({
+                    model: API_CONFIG.model,
+                    messages: [
+                        { role: 'system', content: SYSTEM_PROMPT },
+                        { role: 'user', content: userMessage }
+                    ],
+                    temperature: 0.7,
+                    max_tokens: 1000
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error(`API请求失败: ${response.status}`);
+            }
+
+            const data = await response.json();
+            return data.choices[0].message.content;
+        }
+
+        // ===== 知识库管理功能 =====
+        function initManageList() {
+            renderManageList();
+        }
+
+        function renderManageList() {
+            const list = document.getElementById('manage-list');
+            list.innerHTML = knowledgeData.map((item, index) => `
+                <div class="manage-item">
+                    <div class="manage-item-icon ${item.iconClass}">${item.icon}</div>
+                    <div class="manage-item-info">
+                        <div class="manage-item-title">${item.title}</div>
+                        <div class="manage-item-brief">${item.brief}</div>
+                    </div>
+                    <div class="manage-item-actions">
+                        <button class="action-btn edit" onclick="showEditModal(${index})">✏️ 编辑</button>
+                        <button class="action-btn delete" onclick="deleteKnowledge(${index})">🗑️ 删除</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function showAddModal() {
+            editingIndex = -1;
+            document.getElementById('modal-title').textContent = '添加知识卡片';
+            document.getElementById('edit-icon').value = '';
+            document.getElementById('edit-iconClass').value = 'supervised';
+            document.getElementById('edit-title').value = '';
+            document.getElementById('edit-brief').value = '';
+            document.getElementById('edit-content').value = '';
+            document.getElementById('edit-modal').classList.add('active');
+        }
+
+        function showEditModal(index) {
+            editingIndex = index;
+            const item = knowledgeData[index];
+            document.getElementById('modal-title').textContent = '编辑知识卡片';
+            document.getElementById('edit-icon').value = item.icon;
+            document.getElementById('edit-iconClass').value = item.iconClass;
+            document.getElementById('edit-title').value = item.title;
+            document.getElementById('edit-brief').value = item.brief;
+            document.getElementById('edit-content').value = item.content;
+            document.getElementById('edit-modal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('edit-modal').classList.remove('active');
+        }
+
+        function saveKnowledge() {
+            const icon = document.getElementById('edit-icon').value.trim() || '📌';
+            const iconClass = document.getElementById('edit-iconClass').value;
+            const title = document.getElementById('edit-title').value.trim();
+            const brief = document.getElementById('edit-brief').value.trim();
+            const content = document.getElementById('edit-content').value;
+
+            if (!title) {
+                alert('请输入标题！');
+                return;
+            }
+
+            const newItem = { icon, iconClass, title, brief, content };
+
+            if (editingIndex === -1) {
+                knowledgeData.push(newItem);
+            } else {
+                knowledgeData[editingIndex] = newItem;
+            }
+
+            saveKnowledgeData();
+            initKnowledgeCards();
+            renderManageList();
+            closeModal();
+        }
+
+        function deleteKnowledge(index) {
+            if (confirm(`确定要删除"${knowledgeData[index].title}"吗？`)) {
+                knowledgeData.splice(index, 1);
+                saveKnowledgeData();
+                initKnowledgeCards();
+                renderManageList();
+            }
+        }
+
+        function exportData() {
+            const dataStr = JSON.stringify(knowledgeData, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'ml_knowledge_backup.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function importData() {
+            document.getElementById('import-file').click();
+        }
+
+        function handleImport(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (Array.isArray(imported)) {
+                        knowledgeData = imported;
+                        saveKnowledgeData();
+                        initKnowledgeCards();
+                        renderManageList();
+                        alert('导入成功！');
+                    } else {
+                        alert('文件格式不正确！');
+                    }
+                } catch (err) {
+                    alert('导入失败：' + err.message);
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function resetData() {
+            if (confirm('确定要重置为默认数据吗？所有自定义内容将丢失！')) {
+                knowledgeData = JSON.parse(JSON.stringify(DEFAULT_KNOWLEDGE_DATA));
+                saveKnowledgeData();
+                initKnowledgeCards();
+                renderManageList();
+                alert('已重置为默认数据！');
+            }
+        }
+    </script>
+</body>
+
+</html>
